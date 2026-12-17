@@ -1,0 +1,71 @@
+name: Crawl specials & deploy
+
+on:
+  schedule:
+    - cron: '0 17 * * *' # daily, ~4am Sydney time
+  workflow_dispatch: # "Run workflow" button
+  push:
+    branches: [main]
+
+permissions:
+  contents: write # commit refreshed data
+  pages: write
+  id-token: write
+  models: read # free GitHub Models for the AI clean-up pass
+
+concurrency:
+  group: crawl-and-deploy
+  cancel-in-progress: false
+
+jobs:
+  crawl:
+    # code pushes just redeploy; the schedule / manual button also crawls
+    if: github.event_name != 'push'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - name: Crawl venue websites
+        run: npm run crawl
+        env:
+          # Uses GitHub Models by default (free). To use another OpenAI-compatible
+          # provider, add repo secrets LLM_API_KEY / LLM_BASE_URL / LLM_MODEL.
+          LLM_API_KEY: ${{ secrets.LLM_API_KEY || secrets.GITHUB_TOKEN }}
+          LLM_BASE_URL: ${{ secrets.LLM_BASE_URL }}
+          LLM_MODEL: ${{ secrets.LLM_MODEL }}
+      - name: Commit refreshed data
+        run: |
+          git config user.name "specials-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data public/data
+          git diff --cached --quiet || git commit -m "Refresh specials $(date -u +%Y-%m-%d)"
+          git push
+
+  deploy:
+    needs: crawl
+    if: ${{ !cancelled() && (needs.crawl.result == 'success' || needs.crawl.result == 'skipped') }}
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref_name }} # pick up the data commit from the crawl job
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist
+      - id: deployment
+        uses: actions/deploy-pages@v4
