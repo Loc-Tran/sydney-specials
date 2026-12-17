@@ -4,7 +4,7 @@ import {
   CHAIN_THRESHOLD, CONCURRENCY, DAY_MS, MAX_EXTRA_PAGES, MAX_RUNTIME_MIN, MAX_VENUES_PER_RUN,
   RECRAWL_DAYS_OTHERS, RECRAWL_DAYS_WITH_SPECIALS, SPECIAL_TTL_DAYS,
 } from './config';
-import { extractCandidates, findSpecialLinks, type Candidate } from './extract';
+import { extractCandidates, findSpecialLinks, groupCandidates, type Candidate } from './extract';
 import { fetchHtml } from './fetch';
 import { createRefiner, type Refined } from './llm';
 import { loadVenues } from './overpass';
@@ -38,11 +38,15 @@ async function main() {
   const eligible = venues.filter((v) => (hostCount.get(hostOf(v.website)) ?? 0) < CHAIN_THRESHOLD);
   const byId = new Map(eligible.map((v) => [v.id, v]));
 
+  const only = process.env.ONLY?.toLowerCase(); // debug: ONLY="beach road" npm run crawl
   const due = eligible
+    .filter((v) => (only ? v.name.toLowerCase().includes(only) : true))
     .filter((v) => {
+      if (only) return true;
       const s = state.venues[v.id];
       if (!s) return true;
-      const days = s.specials > 0 ? RECRAWL_DAYS_WITH_SPECIALS : RECRAWL_DAYS_OTHERS;
+      if (process.env.RETRY_FAILED && !s.ok) return true;
+      const days = !s.ok ? 1 : s.specials > 0 ? RECRAWL_DAYS_WITH_SPECIALS : RECRAWL_DAYS_OTHERS;
       return Date.now() - Date.parse(s.lastCrawled) >= days * DAY_MS - 3_600_000;
     })
     .sort((a, b) => Date.parse(state.venues[a.id]?.lastCrawled ?? '0') - Date.parse(state.venues[b.id]?.lastCrawled ?? '0'))
@@ -72,7 +76,7 @@ async function main() {
     }
 
     const seen = new Set<string>();
-    const cands: Candidate[] = [];
+    let cands: Candidate[] = [];
     for (const p of pages) {
       for (const c of extractCandidates(p.html, p.finalUrl)) {
         const k = norm(c.line);
@@ -82,6 +86,7 @@ async function main() {
       }
     }
 
+    cands = groupCandidates(cands);
     let results: (Candidate | Refined)[] = cands;
     let method: Special['method'] = 'heuristic';
     if (refiner && cands.length) {

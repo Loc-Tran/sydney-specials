@@ -210,3 +210,103 @@ export function extractCandidates(html: string, sourceUrl: string): Candidate[] 
   // a page with lots of priced lines and no special wording is a menu, not a specials list
   return strict.length + loose.length > 25 ? strict.slice(0, 25) : [...strict, ...loose];
 }
+
+// ---------- grouping: one card per deal ----------
+
+const words = (s: string) => new Set(s.toLowerCase().replace(/[^a-z0-9$ ]+/g, ' ').split(' ').filter((w) => w.length > 1));
+// headings that are only a schedule: "TUESDAY", "3-6PM | Monday - Friday", "SAT 19 DEC 9PM", "Every Day"
+const SCHEDULE_ONLY_RE = new RegExp(
+  `^(?:[\\W_]|\\d+(?:[:.]\\d+)?(?:am|pm)?\\b|\\b(?:${DAY_WORD}s?|am|pm|to|and|from|til|till|until|every|only|day|days|daily|night|nights|weekdays?|weekends?|jan|feb|mar|apr|may|jun|jul|aug|sep|sept|oct|nov|dec)\\b)*$`,
+  'i',
+);
+
+function similar(a: string, b: string): boolean {
+  const na = [...words(a)].join(' ');
+  const nb = [...words(b)].join(' ');
+  if (!na || !nb) return false;
+  if (na === nb) return true;
+  const [short, long] = na.length <= nb.length ? [na, nb] : [nb, na];
+  if (short.split(' ').length >= 2 && ` ${long} `.includes(` ${short} `)) return true;
+  const A = words(a);
+  const B = words(b);
+  let inter = 0;
+  for (const w of A) if (B.has(w)) inter++;
+  return inter / (A.size + B.size - inter) >= 0.6;
+}
+
+const isProse = (c: Candidate) => c.line.length > 140 && c.price === undefined && !c.days.length && !c.time;
+
+/**
+ * Collapse fragments of the same deal (heading, blurb, price line, T&Cs) and copies of it
+ * found on several pages into a single candidate.
+ */
+export function groupCandidates(cands: Candidate[]): Candidate[] {
+  const groups: { head: string; items: Candidate[] }[] = [];
+  for (const c of cands) {
+    // a heading that is only a schedule ("TUESDAY") holds several different deals: don't group by it,
+    // and a line naming its own, different days ("MONDAYS $20 RUMP STEAK") is its own deal
+    const ownDays = parseDays(c.line);
+    const ctxDays = c.context ? parseDays(c.context) : [];
+    const ctx =
+      c.context &&
+      c.context.length <= 80 &&
+      !SCHEDULE_ONLY_RE.test(c.context) &&
+      (!ownDays.length || !ctxDays.length || ownDays.join() === ctxDays.join())
+        ? c.context
+        : undefined;
+    const key = ctx ?? c.line;
+    let g = groups.find((x) => similar(x.head, key) || (ctx === undefined && similar(x.head, c.line)));
+    if (!g) {
+      g = { head: key, items: [] };
+      groups.push(g);
+    }
+    g.items.push(c);
+  }
+
+  const out: Candidate[] = [];
+  for (const { head, items } of groups) {
+    if (items.every(isProse)) continue; // marketing copy with no concrete deal details
+    const info = items.some((i) => i.price !== undefined || i.days.length || i.time);
+    if (!info && items.every((i) => i.line.length <= 30)) continue; // a bare header like "Bottomless"
+    const priced = items.find((i) => i.price !== undefined && !/\+\s?\$/.test(i.line)) ?? items.find((i) => i.price !== undefined);
+    const lines = [...new Set(items.map((i) => i.line))];
+    const support =
+      lines.find((l) => l !== head && (parseDays(l).length || parseTime(l))) ?? lines.find((l) => l !== head && l.length > 20);
+    const days = [...new Set(items.flatMap((i) => i.days))].sort((a, b) => a - b);
+    const time = items.find((i) => i.time)?.time;
+    const scheduleOnly = (s: string) => SCHEDULE_ONLY_RE.test(s.replace(/\$\s?\d+(\.\d{1,2})?/g, ''));
+    let title = head.length <= 90 && !scheduleOnly(head) ? head : (priced ?? items[0]).title;
+    let details = support && support !== title ? support : undefined;
+    if (scheduleOnly(title)) {
+      if (!details) continue; // e.g. "SAT 19 DEC 9PM $8.50" on its own says nothing about the deal
+      [title, details] = [details, undefined];
+    }
+    // same price + days + times as a deal we already have = the same deal described twice
+    const timeKey = time?.match(/\d+/g)?.join('-') ?? '';
+    const dup = out.find(
+      (o) =>
+        priced?.price !== undefined &&
+        o.price === priced.price &&
+        o.days.join() === days.join() &&
+        (o.time?.match(/\d+/g)?.join('-') ?? '') === timeKey &&
+        (days.length > 0 || timeKey !== ''),
+    );
+    if (dup) {
+      dup.line = clip(`${dup.line} | ${lines.join(' | ')}`, 600);
+      dup.details ??= clip(title, 220);
+      continue;
+    }
+    out.push({
+      line: clip(lines.join(' | '), 600),
+      sourceUrl: (priced ?? items[0]).sourceUrl,
+      title: clip(title, 110),
+      details: details ? clip(details, 220) : undefined,
+      price: priced?.price,
+      discount: items.find((i) => i.discount)?.discount,
+      days,
+      time,
+      category: categorise(`${head} ${lines.join(' ')}`, time),
+    });
+  }
+  return out;
+}

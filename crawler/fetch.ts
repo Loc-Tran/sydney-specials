@@ -3,7 +3,18 @@ import { isAllowed } from './robots';
 
 const MAX_BYTES = 3_000_000;
 
-export async function fetchHtml(url: string): Promise<{ finalUrl: string; html: string } | null> {
+type Page = { finalUrl: string; html: string };
+
+/** Fetch a page, retrying once on timeouts, network errors and 5xx responses. */
+export async function fetchHtml(url: string): Promise<Page | null> {
+  const first = await fetchOnce(url);
+  if (first !== 'retry') return first;
+  await new Promise((r) => setTimeout(r, 2000));
+  const second = await fetchOnce(url);
+  return second === 'retry' ? null : second;
+}
+
+async function fetchOnce(url: string): Promise<Page | null | 'retry'> {
   let u: URL;
   try {
     u = new URL(url);
@@ -21,6 +32,7 @@ export async function fetchHtml(url: string): Promise<{ finalUrl: string; html: 
       redirect: 'follow',
       signal: AbortSignal.timeout(15_000),
     });
+    if (res.status >= 500) return 'retry';
     if (!res.ok) return null;
     if (!(res.headers.get('content-type') ?? '').includes('html')) return null;
     if (Number(res.headers.get('content-length') ?? 0) > MAX_BYTES) return null;
@@ -30,6 +42,6 @@ export async function fetchHtml(url: string): Promise<{ finalUrl: string; html: 
     if (html.length > MAX_BYTES) return null;
     return { finalUrl, html };
   } catch {
-    return null;
+    return 'retry';
   }
 }
