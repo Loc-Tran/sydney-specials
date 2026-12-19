@@ -1,6 +1,10 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { CUISINES, type CuisineId } from '../shared/cuisines';
 import type { Category, PublicSpecial, SpecialsFile } from '../shared/types';
 import { SpecialsMap } from './SpecialsMap';
+
+const CUISINE_BY_ID = Object.fromEntries(CUISINES.map((c) => [c.id, c])) as Record<CuisineId, (typeof CUISINES)[number]>;
+const cuisinesOf = (s: PublicSpecial): CuisineId[] => s.venue.cuisines ?? ['other'];
 
 const DAY_SHORT = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 const CATS: { id: Category; label: string }[] = [
@@ -47,6 +51,7 @@ export default function App() {
   const [q, setQ] = useState('');
   const [day, setDay] = useState<DayFilter>('today');
   const [cats, setCats] = useState<Set<Category>>(new Set());
+  const [cuisines, setCuisines] = useState<Set<CuisineId>>(new Set());
   const [maxPrice, setMaxPrice] = useState<number | null>(null);
   const [userLoc, setUserLoc] = useState<[number, number] | null>(null);
   const [locating, setLocating] = useState(false);
@@ -63,20 +68,32 @@ export default function App() {
       .catch(() => setError(true));
   }, []);
 
-  const filtered = useMemo(() => {
+  // everything except the cuisine filter, so cuisine chips can show live counts
+  const baseFiltered = useMemo(() => {
     if (!data) return [];
     const needle = q.trim().toLowerCase();
     const dayIdx = day === 'today' ? today : day;
-    let out = data.specials.filter((s) => {
+    return data.specials.filter((s) => {
       if (dayIdx !== 'any' && s.days.length && !s.days.includes(dayIdx)) return false;
       if (cats.size && !cats.has(s.category)) return false;
       if (maxPrice != null && (s.price == null || s.price > maxPrice)) return false;
       if (needle) {
-        const hay = `${s.title} ${s.details ?? ''} ${s.venue.name} ${s.venue.suburb ?? ''} ${s.venue.cuisine ?? ''}`.toLowerCase();
+        const labels = cuisinesOf(s).map((c) => CUISINE_BY_ID[c]?.label ?? '').join(' ');
+        const hay = `${s.title} ${s.details ?? ''} ${s.venue.name} ${s.venue.suburb ?? ''} ${s.venue.cuisine ?? ''} ${labels}`.toLowerCase();
         if (!hay.includes(needle)) return false;
       }
       return true;
     });
+  }, [data, q, day, cats, maxPrice, today]);
+
+  const cuisineCounts = useMemo(() => {
+    const m = new Map<CuisineId, number>();
+    for (const s of baseFiltered) for (const c of cuisinesOf(s)) m.set(c, (m.get(c) ?? 0) + 1);
+    return m;
+  }, [baseFiltered]);
+
+  const filtered = useMemo(() => {
+    let out = cuisines.size ? baseFiltered.filter((s) => cuisinesOf(s).some((c) => cuisines.has(c))) : baseFiltered;
     const dist = (s: PublicSpecial) => (userLoc ? km(userLoc, [s.venue.lat, s.venue.lon]) : 0);
     out = [...out].sort((a, b) => {
       if (sort === 'nearest' && userLoc) return dist(a) - dist(b);
@@ -85,7 +102,7 @@ export default function App() {
       return Number(!a.days.length) - Number(!b.days.length) || Date.parse(b.firstSeen) - Date.parse(a.firstSeen);
     });
     return out;
-  }, [data, q, day, cats, maxPrice, sort, userLoc, today]);
+  }, [baseFiltered, cuisines, sort, userLoc]);
 
   useEffect(() => {
     if (!selected) return;
@@ -108,6 +125,13 @@ export default function App() {
 
   const toggleCat = (c: Category) =>
     setCats((prev) => {
+      const n = new Set(prev);
+      n.has(c) ? n.delete(c) : n.add(c);
+      return n;
+    });
+
+  const toggleCuisine = (c: CuisineId) =>
+    setCuisines((prev) => {
       const n = new Set(prev);
       n.has(c) ? n.delete(c) : n.add(c);
       return n;
@@ -167,6 +191,14 @@ export default function App() {
             <option value="cheapest">Sort: Cheapest</option>
             <option value="nearest" disabled={!userLoc}>Sort: Nearest</option>
           </select>
+        </div>
+        <div className="row scroll cuisines" aria-label="Cuisine">
+          <Pill on={cuisines.size === 0} onClick={() => setCuisines(new Set())}>All cuisines</Pill>
+          {CUISINES.filter((c) => cuisineCounts.get(c.id) || cuisines.has(c.id)).map((c) => (
+            <Pill key={c.id} on={cuisines.has(c.id)} onClick={() => toggleCuisine(c.id)}>
+              <span aria-hidden>{c.emoji}</span> {c.label} <span className="n">{cuisineCounts.get(c.id) ?? 0}</span>
+            </Pill>
+          ))}
         </div>
       </section>
 
@@ -259,6 +291,12 @@ function Card({ s, today, dist, selected, onSelect }: {
           <strong>{v.name}</strong>
           {v.suburb ? ` · ${v.suburb}` : ''}
           {dist != null ? ` · ${dist < 1 ? `${Math.round(dist * 1000)} m` : `${dist.toFixed(1)} km`}` : ''}
+        </p>
+        <p className="cuisine">
+          {cuisinesOf(s)
+            .filter((c) => c !== 'other')
+            .map((c) => `${CUISINE_BY_ID[c]?.emoji ?? ''} ${CUISINE_BY_ID[c]?.label ?? c}`)
+            .join('  ·  ')}
         </p>
         <div className="links" onClick={(e) => e.stopPropagation()}>
           <a href={s.sourceUrl} target="_blank" rel="noopener noreferrer">Source ↗</a>

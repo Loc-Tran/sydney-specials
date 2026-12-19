@@ -136,3 +136,9 @@ h1 { margin: 0; font-size: 22px; letter-spacing: -0.02em; }
 @media (max-width: 820px) {
   .body { grid-template-columns: minmax(0, 1fr); }
 }
+
+/* cuisine filter + card label */
+.row.scroll { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: thin; padding-bottom: 4px; }
+.pill .n { font-size: 11px; opacity: .6; margin-left: 2px; font-variant-numeric: tabular-nums; }
+.cuisine { margin: 2px 0 0; font-size: 12px; color: var(--muted); }
+.cuisine:empty { display: none; }

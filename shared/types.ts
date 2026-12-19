@@ -1,3 +1,5 @@
+import type { CuisineId } from './cuisines';
+
 export type Category = 'happy-hour' | 'drinks' | 'breakfast' | 'lunch' | 'dinner' | 'other';
 
 export interface Venue {
@@ -7,7 +9,8 @@ export interface Venue {
   lon: number;
   website: string;
   type: string; // restaurant | cafe | pub | bar | fast_food
-  cuisine?: string;
+  cuisine?: string; // raw OSM tag
+  cuisines?: CuisineId[]; // classified groups
   suburb?: string;
   address?: string;
 }

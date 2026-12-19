@@ -4,6 +4,7 @@ import {
   CHAIN_THRESHOLD, CONCURRENCY, DAY_MS, MAX_EXTRA_PAGES, MAX_RUNTIME_MIN, MAX_VENUES_PER_RUN,
   RECRAWL_DAYS_OTHERS, RECRAWL_DAYS_WITH_SPECIALS, SPECIAL_TTL_DAYS,
 } from './config';
+import { classifyCuisine, isExcludedVenue, siteSignals, type SiteSignals } from './cuisine';
 import { extractCandidates, findSpecialLinks, groupCandidates, type Candidate } from './extract';
 import { fetchHtml } from './fetch';
 import { createRefiner, type Refined } from './llm';
@@ -15,7 +16,7 @@ const PUBLIC = 'public/data/specials.json';
 const MAX_SPECIALS_PER_VENUE = 12;
 
 interface State {
-  venues: Record<string, { lastCrawled: string; ok: boolean; specials: number }>;
+  venues: Record<string, { lastCrawled: string; ok: boolean; specials: number; sig?: SiteSignals }>;
   specials: Special[];
 }
 
@@ -42,8 +43,9 @@ async function main() {
   const due = eligible
     .filter((v) => (only ? v.name.toLowerCase().includes(only) : true))
     .filter((v) => {
-      if (only) return true;
+      if (only || process.env.FORCE === '1') return true;
       const s = state.venues[v.id];
+      if (process.env.FORCE === 'specials') return (s?.specials ?? 0) > 0;
       if (!s) return true;
       if (process.env.RETRY_FAILED && !s.ok) return true;
       const days = !s.ok ? 1 : s.specials > 0 ? RECRAWL_DAYS_WITH_SPECIALS : RECRAWL_DAYS_OTHERS;
@@ -65,7 +67,7 @@ async function main() {
     const home = await fetchHtml(v.website);
     const prev = state.venues[v.id];
     if (!home) {
-      state.venues[v.id] = { lastCrawled: nowIso, ok: false, specials: prev?.specials ?? 0 };
+      state.venues[v.id] = { ...prev, lastCrawled: nowIso, ok: false, specials: prev?.specials ?? 0 };
       return;
     }
     const pages = [home];
@@ -113,7 +115,12 @@ async function main() {
       lastSeen: nowIso,
     }));
     found.set(v.id, specials);
-    state.venues[v.id] = { lastCrawled: nowIso, ok: true, specials: specials.length };
+    state.venues[v.id] = {
+      lastCrawled: nowIso,
+      ok: true,
+      specials: specials.length,
+      sig: siteSignals(home.html),
+    };
     if (specials.length) withSpecials++;
   }
 
@@ -137,11 +144,16 @@ async function main() {
   state.specials = merged;
   await writeJson(STATE, state);
 
+  // website-based classification when we have it, otherwise OSM tag + name
+  const withCuisines = (v: Venue): Venue => ({ ...v, cuisines: classifyCuisine(v, state.venues[v.id]?.sig) });
+
   const out: SpecialsFile = {
     generatedAt: nowIso,
     venuesTracked: eligible.length,
     venuesChecked: eligible.filter((v) => state.venues[v.id]?.ok).length,
-    specials: merged.map(({ venueId, ...s }) => ({ ...s, venue: byId.get(venueId)! })),
+    specials: merged
+      .filter((s) => !isExcludedVenue(byId.get(s.venueId)!, state.venues[s.venueId]?.sig))
+      .map(({ venueId, ...s }) => ({ ...s, venue: withCuisines(byId.get(venueId)!) })),
   };
   await writeJson(PUBLIC, out, false);
 
