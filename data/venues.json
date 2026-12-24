@@ -1,5 +1,5 @@
 {
- "fetchedAt": "2026-12-17T09:40:39.725Z",
+ "fetchedAt": "2026-12-24T21:45:45.805Z",
  "venues": [
   {
    "id": "node/17990947",
@@ -11532,14 +11532,6 @@
    "type": "pub"
   },
   {
-   "id": "node/10290612765",
-   "name": "The Midnight Special",
-   "lat": -33.8985601,
-   "lon": 151.1766795,
-   "website": "https://www.themidnightspecial.com.au/",
-   "type": "bar"
-  },
-  {
    "id": "node/10294309325",
    "name": "Bar Sopra",
    "lat": -33.869112,
@@ -19388,6 +19380,17 @@
    "address": "109 Blaxland Road"
   },
   {
+   "id": "node/14514188273",
+   "name": "Watsup Brothers",
+   "lat": -33.9992748,
+   "lon": 150.8421072,
+   "website": "https://watsupbrothers.com/",
+   "type": "fast_food",
+   "cuisine": "kebab, pizza, burger",
+   "suburb": "Denham Court",
+   "address": "194 Campbelltown Road"
+  },
+  {
    "id": "way/5232634",
    "name": "Hornsby RSL",
    "lat": -33.7045868,
@@ -20867,8 +20870,8 @@
   {
    "id": "way/561373163",
    "name": "O'Nikki Cafe",
-   "lat": -34.0274869,
-   "lon": 151.1117797,
+   "lat": -34.027478,
+   "lon": 151.1117855,
    "website": "https://www.onikki.com.au/",
    "type": "cafe",
    "cuisine": "sandwich, coffee"
@@ -21896,15 +21899,6 @@
    "cuisine": "filipino",
    "suburb": "Blacktown",
    "address": "80 Blacktown Road"
-  },
-  {
-   "id": "way/1275123566",
-   "name": "Fish Delish",
-   "lat": -33.73931,
-   "lon": 151.2099894,
-   "website": "http://www.fishdelish.com.au/",
-   "type": "restaurant",
-   "cuisine": "seafood"
   },
   {
    "id": "way/1281385591",
