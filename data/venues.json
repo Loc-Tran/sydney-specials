@@ -1,5 +1,5 @@
 {
- "fetchedAt": "2026-12-24T21:45:45.805Z",
+ "fetchedAt": "2026-12-31T22:26:11.025Z",
  "venues": [
   {
    "id": "node/17990947",
@@ -872,15 +872,6 @@
    "type": "pub",
    "suburb": "Erskineville",
    "address": "102 Erskineville Road"
-  },
-  {
-   "id": "node/666860503",
-   "name": "Subway",
-   "lat": -34.0644693,
-   "lon": 151.0136063,
-   "website": "https://www.subway.com/en-AU",
-   "type": "fast_food",
-   "cuisine": "sandwich"
   },
   {
    "id": "node/691424087",
@@ -4227,7 +4218,9 @@
    "lat": -33.8725688,
    "lon": 151.2020487,
    "website": "https://blackbirdcafe.com.au/",
-   "type": "bar"
+   "type": "bar",
+   "suburb": "Darling Harbour",
+   "address": "Wheat Road"
   },
   {
    "id": "node/4002324898",
@@ -4296,8 +4289,8 @@
   {
    "id": "node/4066031353",
    "name": "Ivory Thai",
-   "lat": -33.8286543,
-   "lon": 151.2064919,
+   "lat": -33.8286598,
+   "lon": 151.2065187,
    "website": "https://www.ivorythaicrowsnest.com.au/",
    "type": "restaurant",
    "cuisine": "thai"
@@ -5264,15 +5257,35 @@
    "address": "245 Wardell Road"
   },
   {
+   "id": "node/4828675006",
+   "name": "Pizza Rosa",
+   "lat": -33.9396983,
+   "lon": 151.0758073,
+   "website": "https://pizza-rosa.com.au/",
+   "type": "restaurant",
+   "cuisine": "pizza",
+   "address": "244 Moorefields Road"
+  },
+  {
    "id": "node/4828675008",
-   "name": "Premium Sweets and Restaurant",
+   "name": "Taco Street",
    "lat": -33.9400931,
    "lon": 151.0758486,
-   "website": "http://www.ausbanggroup.com.au/",
+   "website": "https://taco-street.square.site/",
    "type": "fast_food",
-   "cuisine": "indian",
+   "cuisine": "mexican",
    "suburb": "Beverly Hills",
    "address": "314 King Georges Road"
+  },
+  {
+   "id": "node/4828675010",
+   "name": "Pizza Hut",
+   "lat": -33.9402542,
+   "lon": 151.0759135,
+   "website": "https://www.pizzahut.com.au/stores/pizza-hut-beverly-hills",
+   "type": "restaurant",
+   "cuisine": "pizza",
+   "address": "322 King Georges Road"
   },
   {
    "id": "node/4844939921",
@@ -7220,17 +7233,6 @@
    "cuisine": "sandwich"
   },
   {
-   "id": "node/6325242053",
-   "name": "Monkey King",
-   "lat": -33.6555888,
-   "lon": 151.3194401,
-   "website": "https://www.monkeykingthai.com.au/newport-contact/",
-   "type": "restaurant",
-   "cuisine": "thai",
-   "suburb": "Newport",
-   "address": "335 Barrenjoey Road"
-  },
-  {
    "id": "node/6325242056",
    "name": "The Cheer Factory",
    "lat": -33.6558791,
@@ -7263,7 +7265,7 @@
   },
   {
    "id": "node/6325242059",
-   "name": "Pizzeria E Cucina",
+   "name": "Bella Cibo",
    "lat": -33.6562625,
    "lon": 151.3186119,
    "website": "https://pizzeriaecucina.com.au/",
@@ -7931,16 +7933,6 @@
    "type": "cafe",
    "cuisine": "indonesian",
    "address": "597 Harris Street"
-  },
-  {
-   "id": "node/6822809957",
-   "name": "Lewis' Continental Kitchen",
-   "lat": -33.8848357,
-   "lon": 151.268255,
-   "website": "https://lewiskosher.com/",
-   "type": "restaurant",
-   "suburb": "North Bondi",
-   "address": "2 Curlewis Street"
   },
   {
    "id": "node/6833869841",
@@ -8662,6 +8654,16 @@
    "type": "restaurant"
   },
   {
+   "id": "node/7702186765",
+   "name": "The Old Civic North Narrabeen",
+   "lat": -33.702598,
+   "lon": 151.2956211,
+   "website": "https://theoldcivic.com.au/",
+   "type": "cafe",
+   "cuisine": "coffee shop, regional",
+   "address": "54 Garden Street"
+  },
+  {
    "id": "node/7702296681",
    "name": "French Basket",
    "lat": -33.6713676,
@@ -9199,11 +9201,12 @@
   {
    "id": "node/8395456588",
    "name": "Gumption",
-   "lat": -33.8694568,
-   "lon": 151.2075762,
+   "lat": -33.8694675,
+   "lon": 151.2073887,
    "website": "https://www.gumptioncoffee.com.au/",
    "type": "cafe",
-   "cuisine": "coffee shop"
+   "cuisine": "coffee shop",
+   "address": "412-414 George Street"
   },
   {
    "id": "node/8404906501",
@@ -10797,10 +10800,10 @@
   },
   {
    "id": "node/9938480468",
-   "name": "Haberfield Rowers Club & Restaurant",
+   "name": "Regatta Club",
    "lat": -33.8701714,
    "lon": 151.1480181,
-   "website": "https://haberfieldrowers.com.au/",
+   "website": "https://dedesgroup.com.au/venues/regattaclub/",
    "type": "restaurant"
   },
   {
@@ -11896,15 +11899,6 @@
    "type": "cafe"
   },
   {
-   "id": "node/10736262083",
-   "name": "Acai Syd",
-   "lat": -33.8009354,
-   "lon": 151.2935693,
-   "website": "https://acaisyd.com.au/",
-   "type": "fast_food",
-   "cuisine": "acai"
-  },
-  {
    "id": "node/10740494607",
    "name": "Vino e Cucina",
    "lat": -33.8823146,
@@ -12832,6 +12826,14 @@
    "website": "http://soulmatecoffee.com.au/",
    "type": "cafe",
    "cuisine": "burger, coffee shop, sandwich"
+  },
+  {
+   "id": "node/11197310584",
+   "name": "Full Proof",
+   "lat": -33.8732124,
+   "lon": 151.2242002,
+   "website": "https://wearefullproof.com/",
+   "type": "cafe"
   },
   {
    "id": "node/11198672970",
@@ -17789,9 +17791,9 @@
    "name": "Mensho Tokyo",
    "lat": -33.8372196,
    "lon": 151.2073942,
-   "website": "https://www.mensho.com.au/",
+   "website": "https://www.menshotokyo.au/victoria-cross",
    "type": "restaurant",
-   "cuisine": "japanese"
+   "cuisine": "japanese, ramen"
   },
   {
    "id": "node/13910791370",
@@ -19389,6 +19391,45 @@
    "cuisine": "kebab, pizza, burger",
    "suburb": "Denham Court",
    "address": "194 Campbelltown Road"
+  },
+  {
+   "id": "node/14530806427",
+   "name": "Luigi Panini",
+   "lat": -33.8855762,
+   "lon": 151.2165048,
+   "website": "https://luigi-panini.square.site/",
+   "type": "restaurant",
+   "cuisine": "italian, sandwich",
+   "suburb": "Surry Hills",
+   "address": "75a Fitzroy Street"
+  },
+  {
+   "id": "node/14532808905",
+   "name": "The Drunk Dumpling",
+   "lat": -33.894727,
+   "lon": 151.1824923,
+   "website": "http://thedrunkdumpling.com.au/",
+   "type": "restaurant",
+   "cuisine": "asian",
+   "address": "196 King Street"
+  },
+  {
+   "id": "node/14534702273",
+   "name": "Caffe Cherry Beans",
+   "lat": -33.9346657,
+   "lon": 151.0699403,
+   "website": "https://cherrybeans.com.au/stores/roselands",
+   "type": "cafe",
+   "address": "24 Roseland Avenue"
+  },
+  {
+   "id": "node/14534702274",
+   "name": "The Coffee Emporium",
+   "lat": -33.9350385,
+   "lon": 151.0697383,
+   "website": "https://www.thecoffeeemporium.com.au/location/roselands",
+   "type": "cafe",
+   "address": "24 Roseland Avenue"
   },
   {
    "id": "way/5232634",
